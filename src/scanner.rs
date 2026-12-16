@@ -2550,65 +2550,46 @@ unsafe fn yaml_parser_scan_plain_scalar(
             break;
         }
         while !IS_BLANKZ!((*parser).buffer) {
-            if (*parser).flow_level != 0
-                && CHECK!((*parser).buffer, b':')
-                && (CHECK_AT!((*parser).buffer, b',', 1)
-                    || CHECK_AT!((*parser).buffer, b'?', 1)
-                    || CHECK_AT!((*parser).buffer, b'[', 1)
-                    || CHECK_AT!((*parser).buffer, b']', 1)
-                    || CHECK_AT!((*parser).buffer, b'{', 1)
-                    || CHECK_AT!((*parser).buffer, b'}', 1))
+            if CHECK!((*parser).buffer, b':') && IS_BLANKZ_AT!((*parser).buffer, 1)
+                || (*parser).flow_level != 0
+                    && (CHECK!((*parser).buffer, b',')
+                        || CHECK!((*parser).buffer, b'[')
+                        || CHECK!((*parser).buffer, b']')
+                        || CHECK!((*parser).buffer, b'{')
+                        || CHECK!((*parser).buffer, b'}'))
             {
-                yaml_parser_set_scanner_error(
-                    parser,
-                    b"while scanning a plain scalar\0" as *const u8 as *const libc::c_char,
-                    start_mark,
-                    b"found unexpected ':'\0" as *const u8 as *const libc::c_char,
-                );
-                current_block = 16642808987012640029;
-                break 's_57;
-            } else {
-                if CHECK!((*parser).buffer, b':') && IS_BLANKZ_AT!((*parser).buffer, 1)
-                    || (*parser).flow_level != 0
-                        && (CHECK!((*parser).buffer, b',')
-                            || CHECK!((*parser).buffer, b'[')
-                            || CHECK!((*parser).buffer, b']')
-                            || CHECK!((*parser).buffer, b'{')
-                            || CHECK!((*parser).buffer, b'}'))
-                {
-                    break;
-                }
-                if leading_blanks || whitespaces.start != whitespaces.pointer {
-                    if leading_blanks {
-                        if *leading_break.start == b'\n' {
-                            if *trailing_breaks.start == b'\0' {
-                                STRING_EXTEND!(string);
-                                let fresh717 = string.pointer;
-                                string.pointer = string.pointer.wrapping_offset(1);
-                                *fresh717 = b' ';
-                            } else {
-                                JOIN!(string, trailing_breaks);
-                                CLEAR!(trailing_breaks);
-                            }
-                            CLEAR!(leading_break);
+                break;
+            }
+            if leading_blanks || whitespaces.start != whitespaces.pointer {
+                if leading_blanks {
+                    if *leading_break.start == b'\n' {
+                        if *trailing_breaks.start == b'\0' {
+                            STRING_EXTEND!(string);
+                            let fresh717 = string.pointer;
+                            string.pointer = string.pointer.wrapping_offset(1);
+                            *fresh717 = b' ';
                         } else {
-                            JOIN!(string, leading_break);
                             JOIN!(string, trailing_breaks);
-                            CLEAR!(leading_break);
                             CLEAR!(trailing_breaks);
                         }
-                        leading_blanks = false;
+                        CLEAR!(leading_break);
                     } else {
-                        JOIN!(string, whitespaces);
-                        CLEAR!(whitespaces);
+                        JOIN!(string, leading_break);
+                        JOIN!(string, trailing_breaks);
+                        CLEAR!(leading_break);
+                        CLEAR!(trailing_breaks);
                     }
+                    leading_blanks = false;
+                } else {
+                    JOIN!(string, whitespaces);
+                    CLEAR!(whitespaces);
                 }
-                READ!(parser, string);
-                end_mark = (*parser).mark;
-                if CACHE(parser, 2_u64).fail {
-                    current_block = 16642808987012640029;
-                    break 's_57;
-                }
+            }
+            READ!(parser, string);
+            end_mark = (*parser).mark;
+            if CACHE(parser, 2_u64).fail {
+                current_block = 16642808987012640029;
+                break 's_57;
             }
         }
         if !(IS_BLANK!((*parser).buffer) || IS_BREAK!((*parser).buffer)) {
